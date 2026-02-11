@@ -1,6 +1,7 @@
-from PyQt6.QtWidgets import (QWidget, QPushButton, QLabel,
+from PyQt6.QtWidgets import (QWidget, QPushButton, QLabel, QLineEdit,
                              QMainWindow, QApplication, QTableWidget,
-                             QTableWidgetItem)
+                             QTableWidgetItem, QDialog, QVBoxLayout,
+                             QComboBox)
 from PyQt6.QtGui import QAction
 import sqlite3
 import sys
@@ -18,15 +19,17 @@ class MainWindow(QMainWindow):
         help_menu_bar = self.menuBar().addMenu("&Help")
 
         add_student_action = QAction("Add Student", self)
+        add_student_action.triggered.connect(self.insert)
         file_menu_bar.addAction(add_student_action)
 
-        about_action = QAction("help", self)
+        about_action = QAction("About", self)
         help_menu_bar.addAction(about_action)
 
         self.table = QTableWidget()
 
         self.table.setColumnCount(4)
         self.table.setHorizontalHeaderLabels(("Id", "Name", "Course", "Mobile"))
+        self.table.verticalHeader().setVisible(False)
         self.setCentralWidget(self.table)
 
     def load_data(self):
@@ -39,6 +42,63 @@ class MainWindow(QMainWindow):
             for column_number, data in enumerate(row_data):
                 self.table.setItem(row_number, column_number, QTableWidgetItem(str(data)))
         connection.close()
+
+    def insert(self):
+        dialog = InsertDialog()
+        dialog.exec()
+
+
+class InsertDialog(QDialog):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Insert student Data")
+        self.setFixedWidth(300)
+        self.setFixedHeight(150)
+
+        layout = QVBoxLayout()
+
+
+        # name holder
+        self.name_line_edit = QLineEdit()
+        self.name_line_edit.setPlaceholderText("Enter your name")
+
+        # combo box courses
+        self.course_combo_box = QComboBox()
+        courses = ["Biology", "Math", "Astronomy", "Physics"]
+        self.course_combo_box.addItems(courses)
+        self.course_combo_box.setPlaceholderText("--Select--")
+
+        # phone number holder
+        self.phone_number_lineEdit = QLineEdit()
+        self.phone_number_lineEdit.setPlaceholderText("Phone number")
+
+        # submit button
+        submit_button = QPushButton("Submit")
+        submit_button.clicked.connect(self.add_student)
+
+        # layout configuration
+        layout.addWidget(self.name_line_edit)
+        layout.addWidget(self.course_combo_box)
+        layout.addWidget(self.phone_number_lineEdit)
+        layout.addWidget(submit_button)
+
+        self.setLayout(layout)
+
+    def add_student(self):
+        name = self.name_line_edit.text()
+        course = self.course_combo_box.itemText(self.course_combo_box.currentIndex())
+        mobile = self.phone_number_lineEdit.text()
+
+        connection = sqlite3.connect("E:\StudentManagementSystem\database_SMS.db")
+        cursor = connection.cursor()
+        cursor.execute("INSERT INTO students(name, course, mobile) VALUES (?, ?, ?)",
+                       (name, course, mobile))
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+        main_window.load_data()
+
 
 app = QApplication(sys.argv)
 main_window = MainWindow()
