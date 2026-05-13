@@ -2,7 +2,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QWidget, QPushButton, QLabel, QLineEdit,
                              QMainWindow, QApplication, QTableWidget,
                              QTableWidgetItem, QDialog, QVBoxLayout,
-                             QComboBox, QToolBar)
+                             QComboBox, QToolBar, QStatusBar)
 from PyQt6.QtGui import QAction, QIcon
 import sqlite3
 import sys
@@ -39,15 +39,37 @@ class MainWindow(QMainWindow):
         self.table.verticalHeader().setVisible(False)
         self.setCentralWidget(self.table)
 
-        # create a Tool bar and add widget
+        # create a Tool bar and add widget.
         toolbar = QToolBar()
         toolbar.setMovable(True)
         self.addToolBar(toolbar)
         toolbar.addAction(add_student_action)
         toolbar.addAction(search_action)
 
+        # create a Status bar and add widget.
+        self.statusbar = QStatusBar()
+        self.setStatusBar(self.statusbar)
 
+        # detect a cell click
+        self.table.cellClicked.connect(self.cell_clicked)
 
+    def cell_clicked(self):
+        edit_button = QPushButton('Edit Record')
+        edit_button.clicked.connect(self.edit)
+
+        delete_button = QPushButton('Delete Record')
+        delete_button.clicked.connect(self.delete)
+
+        '''Not to repeat the edit button and the delete button'''
+        # To instantiate a children variable from .findChildren
+
+        children = self.findChildren(QPushButton)
+        if children:
+            for child in children:
+                self.statusbar.removeWidget(child)
+
+        self.statusbar.addWidget(edit_button)
+        self.statusbar.addWidget(delete_button)
 
     def load_data(self):
         connection = sqlite3.connect("E:\StudentManagementSystem\database_SMS.db")
@@ -67,6 +89,68 @@ class MainWindow(QMainWindow):
     def search(self):
         dialog = SearchDialog()
         dialog.exec()
+
+    def edit(self):
+        dialog = EditDialog()
+        dialog.exec()
+
+    def delete(self):
+        dialog = DeleteDialog()
+        dialog.exec()
+
+
+class EditDialog(QDialog):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Update student Data")
+        self.setFixedWidth(300)
+        self.setFixedHeight(150)
+
+        layout = QVBoxLayout()
+
+        # Accessing to the present values in the system.
+        # Get student from the selected row.
+        index = main_window.table.currentRow()
+
+        student_name = main_window.table.item(index, 1).text()
+        student_course = main_window.table.item(index, 2).text()
+        student_mobile = main_window.table.item(index, 3).text()
+
+        # name holder
+        self.name_line_edit = QLineEdit(student_name)
+        self.name_line_edit.setPlaceholderText("Enter your name")
+
+        # combo box courses
+        self.course_combo_box = QComboBox()
+        courses = ["Biology", "Math", "Astronomy", "Physics"]
+        self.course_combo_box.addItems(courses)
+        self.course_combo_box.setCurrentText(student_course)
+
+        # phone number holder
+        self.phone_number_lineEdit = QLineEdit(student_mobile)
+        self.phone_number_lineEdit.setPlaceholderText('mobile')
+
+        # submit button
+        submit_button = QPushButton("Update")
+        submit_button.clicked.connect(self.update_student)
+
+        # layout configuration
+        layout.addWidget(self.name_line_edit)
+        layout.addWidget(self.course_combo_box)
+        layout.addWidget(self.phone_number_lineEdit)
+        layout.addWidget(submit_button)
+
+        self.setLayout(layout)
+
+    def update_student(self):
+        connection = sqlite3.connect('E:\StudentManagementSystem\database_SMS.db')
+        cursor = connection.cursor()
+        cursor.execute('UPDATE students SET name = ?, course = ?, mobile = ? where id = ?',
+                       (self.name_line_edit.text(), self.course_combo_box, self.phone_number_lineEdit))
+
+
+class DeleteDialog(QDialog):
+    pass
 
 
 class InsertDialog(QDialog):
