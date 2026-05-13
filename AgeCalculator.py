@@ -35,7 +35,7 @@ class AgeCalculator(QWidget):
     def calculate_age(self):
         current_year = datetime.now().year
         date_of_birth = self.date_birth_line_edit.text()
-        year_of_birth = datetime.strptime(date_of_birth, "%m/%d/%Y").date().year
+        year_of_birth = datetime.strftime(date_of_birth, "%m/%d/%Y").date().year
         age = current_year - year_of_birth
         self.Output_label.setText(f"{self.name_line_edit.text()} is {age} years old.")
 

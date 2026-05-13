@@ -2,8 +2,8 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QWidget, QPushButton, QLabel, QLineEdit,
                              QMainWindow, QApplication, QTableWidget,
                              QTableWidgetItem, QDialog, QVBoxLayout,
-                             QComboBox)
-from PyQt6.QtGui import QAction
+                             QComboBox, QToolBar)
+from PyQt6.QtGui import QAction, QIcon
 import sqlite3
 import sys
 
@@ -13,6 +13,7 @@ class MainWindow(QMainWindow):
         super().__init__()
 
         self.setWindowTitle("Student management system")
+        self.setMinimumSize(800, 600)
 
         # Menu bars
 
@@ -20,13 +21,14 @@ class MainWindow(QMainWindow):
         help_menu_bar = self.menuBar().addMenu("&Help")
         edit_menu_bar = self.menuBar().addMenu("&Edit")
 
-        add_student_action = QAction("Add Student", self)
+        add_student_action = QAction(QIcon('icons/icons/add.png'), "Add Student", self)
         add_student_action.triggered.connect(self.insert)
         file_menu_bar.addAction(add_student_action)
 
         about_action = QAction("About", self)
         help_menu_bar.addAction(about_action)
-        search_action = QAction("Search", self)
+
+        search_action = QAction(QIcon('icons/icons/search.png'), "Search", self)
         search_action.triggered.connect(self.search)
         edit_menu_bar.addAction(search_action)
 
@@ -36,6 +38,16 @@ class MainWindow(QMainWindow):
         self.table.setHorizontalHeaderLabels(("Id", "Name", "Course", "Mobile"))
         self.table.verticalHeader().setVisible(False)
         self.setCentralWidget(self.table)
+
+        # create a Tool bar and add widget
+        toolbar = QToolBar()
+        toolbar.setMovable(True)
+        self.addToolBar(toolbar)
+        toolbar.addAction(add_student_action)
+        toolbar.addAction(search_action)
+
+
+
 
     def load_data(self):
         connection = sqlite3.connect("E:\StudentManagementSystem\database_SMS.db")
