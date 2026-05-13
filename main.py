@@ -2,7 +2,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QWidget, QPushButton, QLabel, QLineEdit,
                              QMainWindow, QApplication, QTableWidget,
                              QTableWidgetItem, QDialog, QVBoxLayout,
-                             QComboBox, QToolBar, QStatusBar)
+                             QComboBox, QToolBar, QStatusBar, QGridLayout)
 from PyQt6.QtGui import QAction, QIcon
 import sqlite3
 import sys
@@ -150,7 +150,34 @@ class EditDialog(QDialog):
 
 
 class DeleteDialog(QDialog):
-    pass
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Insert student Data")
+        self.setFixedWidth(300)
+        self.setFixedHeight(150)
+
+        layout = QGridLayout()
+
+        # Access the student id to delete.
+        index = main_window.table.currentRow()
+
+        student_id = main_window.table.item(index, 0).text()
+
+        self.delete_record = QLabel('delete record')
+        self.delete_lineEdit = QLineEdit(student_id)
+        self.delete_button = QPushButton('Delete')
+
+        self.delete_button.clicked.connect(self.update_student)
+
+        layout.addWidget(self.delete_record)
+        layout.addWidget(self.delete_lineEdit)
+        layout.addWidget(self.delete_button)
+
+        self.setLayout(layout)
+
+
+    def update_student(self):
+        pass
 
 
 class InsertDialog(QDialog):
