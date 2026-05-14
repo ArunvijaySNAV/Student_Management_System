@@ -5,16 +5,21 @@ from PyQt6.QtWidgets import (QWidget, QPushButton, QLabel, QLineEdit,
                              QComboBox, QToolBar, QStatusBar, QGridLayout,
                              QMessageBox)
 from PyQt6.QtGui import QAction, QIcon
+import mysql.connector
 import sqlite3
 import sys
 
 
 class ConnectionDataBase:
-    def __init__(self, database='database_SMS.db'):
-        self.database_file = database
+    def __init__(self, host='localhost', user='root', password='281025', database='school'):
+        self.host = host
+        self.user = user
+        self.password = password
+        self.database = database
 
     def connect(self):
-        connection = sqlite3.connect(self.database_file)
+        connection = mysql.connector.connect(host=self.host, user=self.user,
+                                             password=self.password, database=self.database)
         return connection
 
 
@@ -84,7 +89,9 @@ class MainWindow(QMainWindow):
 
     def load_data(self):
         connection = ConnectionDataBase().connect()
-        result = connection.execute("SELECT * FROM students")
+        cursor = connection.cursor()
+        cursor.execute("SELECT * FROM students")
+        result = cursor.fetchall()
         self.table.setRowCount(0)
 
         for row_number, row_data in enumerate(result):
@@ -166,7 +173,7 @@ class EditDialog(QDialog):
     def update_student(self):
         connection = ConnectionDataBase().connect()
         cursor = connection.cursor()
-        cursor.execute('UPDATE students SET name = ?, course = ?, mobile = ? where id = ?',
+        cursor.execute('UPDATE students SET name = %s, course = %s, mobile = %s where id = %s',
                        (self.name_line_edit.text(),
                                   self.course_combo_box.itemText(self.course_combo_box.currentIndex()),
                                   self.phone_number_lineEdit.text(),
@@ -205,7 +212,7 @@ class DeleteDialog(QDialog):
 
         connection = ConnectionDataBase().connect()
         cursor = connection.cursor()
-        cursor.execute('delete from students where id = ?', (student_id, ))
+        cursor.execute('delete from students where id = %s', (student_id, ))
 
         connection.commit()
         cursor.close()
@@ -262,7 +269,7 @@ class InsertDialog(QDialog):
 
         connection = ConnectionDataBase().connect()
         cursor = connection.cursor()
-        cursor.execute("INSERT INTO students(name, course, mobile) VALUES (?, ?, ?)",
+        cursor.execute("INSERT INTO students(name, course, mobile) VALUES (%s, %s, %s)",
                        (name, course, mobile))
 
         connection.commit()
@@ -295,7 +302,8 @@ class SearchDialog(QDialog):
         connection = ConnectionDataBase().connect()
         cursor = connection.cursor()
 
-        result = cursor.execute("SELECT * FROM students WHERE name=?", (name,))
+        cursor.execute("SELECT * FROM students WHERE name=%s", (name,))
+        result = cursor.fetchall()
         rows = list(result)
         print(rows)
 
