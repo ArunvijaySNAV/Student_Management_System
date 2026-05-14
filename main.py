@@ -9,6 +9,15 @@ import sqlite3
 import sys
 
 
+class ConnectionDataBase:
+    def __init__(self, database='database_SMS.db'):
+        self.database_file = database
+
+    def connect(self):
+        connection = sqlite3.connect(self.database_file)
+        return connection
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -27,6 +36,7 @@ class MainWindow(QMainWindow):
         file_menu_bar.addAction(add_student_action)
 
         about_action = QAction("About", self)
+        about_action.triggered.connect(AboutDialog)
         help_menu_bar.addAction(about_action)
 
         search_action = QAction(QIcon('icons/icons/search.png'), "Search", self)
@@ -73,7 +83,7 @@ class MainWindow(QMainWindow):
         self.statusbar.addWidget(delete_button)
 
     def load_data(self):
-        connection = sqlite3.connect("E:\StudentManagementSystem\database_SMS.db")
+        connection = ConnectionDataBase().connect()
         result = connection.execute("SELECT * FROM students")
         self.table.setRowCount(0)
 
@@ -98,6 +108,15 @@ class MainWindow(QMainWindow):
     def delete(self):
         dialog = DeleteDialog()
         dialog.exec()
+
+
+class AboutDialog(QMessageBox):
+    def __init__(self):
+        super().__init__()
+
+        self.setWindowTitle('About')
+        content = f"Refer Documentary"
+        self.setText(content)
 
 
 class EditDialog(QDialog):
@@ -145,7 +164,7 @@ class EditDialog(QDialog):
         self.setLayout(layout)
 
     def update_student(self):
-        connection = sqlite3.connect('E:\StudentManagementSystem\database_SMS.db')
+        connection = ConnectionDataBase().connect()
         cursor = connection.cursor()
         cursor.execute('UPDATE students SET name = ?, course = ?, mobile = ? where id = ?',
                        (self.name_line_edit.text(),
@@ -184,7 +203,7 @@ class DeleteDialog(QDialog):
         student_id = main_window.table.item(index, 0).text()
         student_name = main_window.table.item(index, 1).text()
 
-        connection = sqlite3.connect('E:\StudentManagementSystem\database_SMS.db')
+        connection = ConnectionDataBase().connect()
         cursor = connection.cursor()
         cursor.execute('delete from students where id = ?', (student_id, ))
 
@@ -241,7 +260,7 @@ class InsertDialog(QDialog):
         course = self.course_combo_box.itemText(self.course_combo_box.currentIndex())
         mobile = self.phone_number_lineEdit.text()
 
-        connection = sqlite3.connect("E:\StudentManagementSystem\database_SMS.db")
+        connection = ConnectionDataBase().connect()
         cursor = connection.cursor()
         cursor.execute("INSERT INTO students(name, course, mobile) VALUES (?, ?, ?)",
                        (name, course, mobile))
@@ -273,7 +292,7 @@ class SearchDialog(QDialog):
 
     def search(self):
         name = self.search_name.text()
-        connection = sqlite3.connect("E:\StudentManagementSystem\database_SMS.db")
+        connection = ConnectionDataBase().connect()
         cursor = connection.cursor()
 
         result = cursor.execute("SELECT * FROM students WHERE name=?", (name,))
