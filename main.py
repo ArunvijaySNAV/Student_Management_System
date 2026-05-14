@@ -2,7 +2,8 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QWidget, QPushButton, QLabel, QLineEdit,
                              QMainWindow, QApplication, QTableWidget,
                              QTableWidgetItem, QDialog, QVBoxLayout,
-                             QComboBox, QToolBar, QStatusBar, QGridLayout)
+                             QComboBox, QToolBar, QStatusBar, QGridLayout,
+                             QMessageBox)
 from PyQt6.QtGui import QAction, QIcon
 import sqlite3
 import sys
@@ -112,6 +113,7 @@ class EditDialog(QDialog):
         # Get student from the selected row.
         index = main_window.table.currentRow()
 
+        self.student_id = main_window.table.item(index, 0).text()
         student_name = main_window.table.item(index, 1).text()
         student_course = main_window.table.item(index, 2).text()
         student_mobile = main_window.table.item(index, 3).text()
@@ -146,39 +148,57 @@ class EditDialog(QDialog):
         connection = sqlite3.connect('E:\StudentManagementSystem\database_SMS.db')
         cursor = connection.cursor()
         cursor.execute('UPDATE students SET name = ?, course = ?, mobile = ? where id = ?',
-                       (self.name_line_edit.text(), self.course_combo_box, self.phone_number_lineEdit))
+                       (self.name_line_edit.text(),
+                                  self.course_combo_box.itemText(self.course_combo_box.currentIndex()),
+                                  self.phone_number_lineEdit.text(),
+                                  self.student_id))
+        connection.commit()
+        cursor.close()
+        connection.close()
+        main_window.load_data()
 
 
 class DeleteDialog(QDialog):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Insert student Data")
-        self.setFixedWidth(300)
-        self.setFixedHeight(150)
+        self.setWindowTitle("Delete student Data")
 
         layout = QGridLayout()
 
-        # Access the student id to delete.
-        index = main_window.table.currentRow()
+        label = QLabel("Are you sure want to delete the record?")
+        self.yes_button = QPushButton('yes')
+        self.no_button = QPushButton('no')
 
-        student_id = main_window.table.item(index, 0).text()
+        self.yes_button.clicked.connect(self.update_student)
 
-        self.delete_record = QLabel('delete record')
-        self.delete_lineEdit = QLineEdit(student_id)
-        self.delete_button = QPushButton('Delete')
-
-        self.delete_button.clicked.connect(self.update_student)
-
-        layout.addWidget(self.delete_record)
-        layout.addWidget(self.delete_lineEdit)
-        layout.addWidget(self.delete_button)
+        layout.addWidget(label, 0, 0, 1, 2)
+        layout.addWidget(self.yes_button, 1, 0)
+        layout.addWidget(self.no_button, 1, 1)
 
         self.setLayout(layout)
 
 
     def update_student(self):
-        pass
+        # Access the student id to delete.
+        index = main_window.table.currentRow()
+        student_id = main_window.table.item(index, 0).text()
+        student_name = main_window.table.item(index, 1).text()
 
+        connection = sqlite3.connect('E:\StudentManagementSystem\database_SMS.db')
+        cursor = connection.cursor()
+        cursor.execute('delete from students where id = ?', (student_id, ))
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+        main_window.load_data()
+
+        self.close()
+
+        message_box = QMessageBox()
+        message_box.setWindowTitle("Sucessful")
+        message_box.setText(f'{student_name} was successfully deleted.')
+        message_box.exec()
 
 class InsertDialog(QDialog):
     def __init__(self):
